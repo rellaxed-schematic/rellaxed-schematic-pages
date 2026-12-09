@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <title>Abstract illustration: connected blocks</title>
+  <rect width="1200" height="630" fill="#17202b"/>
+  <g fill="none" stroke="#2457a6" stroke-width="6" stroke-linecap="round">
+    <rect x="140" y="160" width="220" height="140" rx="14"/><rect x="490" y="250" width="220" height="140" rx="14"/><rect x="840" y="160" width="220" height="140" rx="14"/>
+    <path d="M360 230h60c40 0 40 90 70 90M710 320h60c40 0 40-90 70-90"/>
+  </g>
+  <g fill="#f0b429"><circle cx="250" cy="420" r="10"/><circle cx="600" cy="470" r="10"/><circle cx="950" cy="420" r="10"/></g>
+</svg>

@@ -1,0 +1,12 @@
+# Written by the site (cache, logs, mail in development) and local settings with secrets – never in git
+var/
+config.local.php
+.env
+
+# public/ contains only the entry points; the rest is published by `php engine/tools/publish.php`
+/public/*
+!/public/index.php
+!/public/.htaccess
+
+# Packages (engine/tools/package.php)
+/dist/

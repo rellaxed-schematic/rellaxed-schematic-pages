@@ -1,0 +1,16 @@
+# Upis sajta (keš, logovi, pošta u razvoju) i lokalna podešavanja sa tajnama – nikad u repou
+var/
+config.local.php
+.env
+
+# Migracija: lokalna kopija starog sajta i lični podaci (samo prebrojani) – nikad u repou
+migration/mirror/
+migration/private/
+
+# public/ u git-u ima samo ulazne tačke; ostalo objavljuje `php engine/tools/publish.php`
+/public/*
+!/public/index.php
+!/public/.htaccess
+
+# Paketi za postavljanje (engine/tools/package.php)
+/dist/

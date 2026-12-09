@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <title>Abstract illustration: circles and lines</title>
+  <rect width="1200" height="630" fill="#f5f7fa"/>
+  <g fill="none" stroke-width="6">
+    <circle cx="420" cy="315" r="160" stroke="#2457a6"/><circle cx="780" cy="315" r="160" stroke="#f0b429"/>
+    <path d="M140 540h920" stroke="#5b6573" stroke-linecap="round"/>
+  </g>
+</svg>

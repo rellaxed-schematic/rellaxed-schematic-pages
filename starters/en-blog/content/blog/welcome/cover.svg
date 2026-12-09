@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <title>Welcome to the blog</title>
+  <rect width="1200" height="630" fill="#17202b"/>
+  <rect x="70" y="200" width="96" height="8" rx="4" fill="#f0b429"/>
+  <g font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" fill="#ffffff" font-size="64">
+    <text x="70" y="300">Welcome to</text><text x="70" y="378">the blog</text>
+  </g>
+  <g fill="none" stroke="#2457a6" stroke-width="6" stroke-linecap="round">
+    <rect x="700" y="150" width="380" height="330" rx="16"/><path d="M740 230h300M740 290h240M740 350h280M740 410h180"/>
+  </g>
+</svg>

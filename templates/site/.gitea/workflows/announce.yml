@@ -1,0 +1,55 @@
+# Šablon (samo za sajtove sa blogom): ručni pregled mejla najave članka, BEZ slanja.
+# Pravo slanje radi cron na hostingu (php <docroot>/private/app/cli/announce.php --only-at=8, vidi engine/docs/ARCHITECTURE.md):
+# na istom serveru, sa SMTP podešavanjima iz config.local.php, bez Secrets u Gitea-i.
+#
+# Pokretanje: Actions -> announce -> Run workflow; ulaz date (YYYY-MM-DD, prazno = danas po timezone sajta).
+# Ispisuje mejl tačno kakav bi otišao (link, tekst iz linkedin.md) posle provere da je članak vidljiv na sajtu.
+# Ako članak tog dana nema, ispis je prazan. Crveno = članak nije vidljiv (nije objavljen ili anti-bot zaštita
+# hostinga blokira runner).
+name: announce
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Datum objave (YYYY-MM-DD); prazno = danas'
+        required: false
+        default: ''
+
+env:
+  SITE_HOST: example.com                    # kanonski host (provera da je članak vidljiv)
+  DNS_SERVERS: ns1.example.net ns2.example.net             # autoritativni DNS serveri zone (kod hostinga)
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v7
+      - name: PHP
+        run: |
+          if ! command -v php >/dev/null || ! command -v dig >/dev/null; then
+            sudo_cmd=""; command -v sudo >/dev/null && sudo_cmd="sudo -E"
+            $sudo_cmd apt-get update -qq
+            $sudo_cmd apt-get install -y -qq --no-install-recommends php-cli dnsutils >/dev/null
+          fi
+          php -v | head -1
+      # Adresa sa autoritativnih DNS servera: provera ide pravo na server, bez DNS keša runner-a.
+      - name: Adresa servera
+        run: |
+          ip=""
+          for ns in $DNS_SERVERS; do
+            ip="$(dig +short +time=5 +tries=2 A "$SITE_HOST" "@$ns" | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | tail -1 || true)"
+            [ -n "$ip" ] && break
+          done
+          if [ -z "$ip" ]; then echo "::error::Adresa $SITE_HOST se ne može utvrditi preko $DNS_SERVERS"; exit 1; fi
+          echo "SITE_IP=$ip" >> "$GITHUB_ENV"
+      - name: Pregled mejla (bez slanja)
+        env:
+          IN_DATE: ${{ inputs.date }}
+        run: |
+          args=(--dry-run --resolve="$SITE_IP")
+          [ -n "$IN_DATE" ] && args+=(--date="$IN_DATE")
+          php engine/app/cli/announce.php "${args[@]}"
+          echo "(prazan ispis iznad = tog dana nema članka)"

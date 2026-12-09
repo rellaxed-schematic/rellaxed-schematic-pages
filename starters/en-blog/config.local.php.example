@@ -1,0 +1,14 @@
+<?php
+// Copy to config.local.php next to index.php on the server (permissions 600). Never commit it.
+// Every value can also come from an environment variable (MAIL_TRANSPORT, SMTP_HOST, ...).
+return [
+    'mail_transport' => 'smtp',          // smtp | mail | file (file: .eml files in var/mail/, for local testing)
+    'smtp_host' => 'mail.example.com',
+    'smtp_port' => '587',
+    'smtp_secure' => 'tls',              // tls | ssl | ''
+    'smtp_user' => 'website@example.com',
+    'smtp_pass' => 'change-me',
+    'mail_from' => 'website@example.com', // same account as smtp_user (SPF/DKIM)
+    'form_secret' => 'change-me',        // openssl rand -hex 32
+    // 'announce_to' => 'you@example.com', // recipient of article announcements (app/cli/announce.php); default mail_from
+];

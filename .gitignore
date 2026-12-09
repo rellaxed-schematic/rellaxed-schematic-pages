@@ -1,0 +1,6 @@
+# Jezgro samo (bez sajta): ništa se ne upisuje u repo
+var/
+dist/
+config.local.php
+.env
+tools/go/**/*.test

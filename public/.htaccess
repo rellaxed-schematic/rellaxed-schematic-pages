@@ -1,0 +1,31 @@
+# Sve što nije postojeći fajl ili folder ide ka index.php. Rutiranje i preusmerenja su u PHP-u.
+# Listanje foldera je isključeno; dozvoljava ga samo folder koji to sam traži (sopstvenim .htaccess-om).
+DirectoryIndex index.php
+Options -Indexes
+
+# Nikad spolja: podešavanja sa tajnama, spiskovi paketa, fajlovi čije ime počinje tačkom (i bez mod_rewrite-a).
+<FilesMatch "^(config\.local\.php|MANIFEST\.txt|UPUTSTVO\.txt)$|^\.|~$|\.(swp|orig)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# private/ (kod, sadržaj, var/), podešavanja, *.md, *.bak, *.log, rezervne kopije (*~, *.swp, *.orig)
+# i svaki segment koji počinje tačkom
+# (/.git/…, /.env; osim /.well-known/): 404 bez sadržaja i bez preusmerenja.
+# Folder van koda kome trebaju i takvi fajlovi (external_dirs, npr. fajlovi za preuzimanje) dobija izuzetak
+# iznad pravila za *.md/*.bak…:  RewriteCond %{REQUEST_URI} !^/folder/
+RewriteRule ^private(/|$) - [R=404,L]
+RewriteRule (^|/)(config\.local\.php|MANIFEST\.txt|UPUTSTVO\.txt)$ - [R=404,L]
+RewriteRule (^|/)\.(?!well-known(/|$)) - [R=404,L]
+RewriteRule (\.(md|bak|log|swp|orig)|~)$ - [R=404,L,NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L,QSA]
+</IfModule>

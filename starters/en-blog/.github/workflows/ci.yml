@@ -1,0 +1,100 @@
+# CI for a site built with Rellaxed Schematic Pages (GitHub Actions; Gitea Actions also reads .github/workflows/).
+# The core is expected in engine/ (copied by tools/new-site.php, or a git subtree).
+#
+# On every push to main: extension check, tests and sitecheck on PHP 8.1 and 8.4, then a deployment package
+# (engine/tools/package.php) as a build artifact. FTPS deployment runs only when the repository variable
+# DEPLOY_ENABLED is 'true'. Settings (repository -> Settings -> Secrets and variables -> Actions):
+#   Variables: DEPLOY_ENABLED, FTP_HOST (the name on the FTP server's certificate), FTP_ROOT (optional, default "/")
+#   Secrets:   FTP_USER, FTP_PASS (an FTP account limited to the site's folder)
+name: site
+
+on:
+  push:
+    branches: [main]
+
+env:
+  SITE_HOST: example.com            # canonical host (post-deployment check)
+  FORM_PATH: /contact/              # page with the contact form ('' = no form check)
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.1', '8.4']
+    container:
+      image: php:${{ matrix.php }}-cli
+    steps:
+      - uses: actions/checkout@v7
+      - name: Extensions
+        run: php engine/tools/extcheck.php -v
+      - name: Tests
+        run: php engine/tools/test.php
+      - name: Sitecheck
+        run: php engine/tools/sitecheck.php
+
+  package:
+    needs: check
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.4-cli
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package
+        run: php engine/tools/package.php
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-package
+          path: dist/*.zip
+          if-no-files-found: error
+
+  deploy:
+    needs: package
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    concurrency: deploy-production
+    steps:
+      - name: Settings check
+        env:
+          FTP_HOST: ${{ vars.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+        run: |
+          # Prints only "present / MISSING", never a value.
+          missing=0
+          for n in FTP_HOST FTP_USER FTP_PASS; do
+            if [ -n "${!n}" ]; then echo "$n: present"; else echo "$n: MISSING"; missing=1; fi
+          done
+          [ "$missing" = 0 ] || { echo "::error::Missing settings - deployment stopped before any connection."; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-package
+          path: dist
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends lftp unzip openssl php-cli >/dev/null
+      - name: Unpack and verify
+        run: |
+          set -euo pipefail
+          mkdir -p staging && unzip -q dist/*.zip -d staging
+          (cd staging && grep -E '^[0-9a-f]{64}  ' MANIFEST.txt | sha256sum -c --quiet)
+      - name: FTP server certificate
+        env:
+          FTP_HOST: ${{ vars.FTP_HOST }}
+        run: bash engine/deploy/ftp-ca.sh "$FTP_HOST" "$RUNNER_TEMP/ftp-ca.pem"
+      - name: Deploy (FTPS)
+        env:
+          FTP_HOST: ${{ vars.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+          FTP_ROOT: ${{ vars.FTP_ROOT || '/' }}
+        run: FTP_CA="$RUNNER_TEMP/ftp-ca.pem" bash engine/deploy/ftps-deploy.sh staging
+      - name: Check the live site
+        run: |
+          form=""; [ -n "$FORM_PATH" ] && form="--form=$FORM_PATH"
+          set +e
+          php engine/tools/deploycheck.php "https://$SITE_HOST" --quick $form
+          code=$?
+          # Exit 2 = the hosting's anti-bot protection blocked the runner: incomplete check, not a site error.
+          [ "$code" = 2 ] && { echo "::warning::Check blocked by the hosting firewall; run it again later."; exit 0; }
+          exit $code

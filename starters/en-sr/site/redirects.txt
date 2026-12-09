@@ -1,0 +1,5 @@
+# Redirects: one rule per line, "from to [code]". Code: 301 (default), 302, 307, 308 or 410 (target "-").
+# * is a wildcard; /?p=15 matches a query value, /?p=* any value. The first matching rule wins.
+# Examples:
+# /old-page/      /about/
+# /wp-admin*      -      410
